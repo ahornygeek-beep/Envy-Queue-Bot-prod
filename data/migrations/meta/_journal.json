@@ -8,6 +8,13 @@
       "when": 1723669131285,
       "tag": "0000_sour_roulette",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797921052897,
+      "tag": "0001_scheduled_priority",
+      "breakpoints": true
     }
   ]
 }
