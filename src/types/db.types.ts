@@ -71,6 +71,7 @@ export enum MemberRemovalReason {
 	Kicked = "kicked",
 	Pulled = "pulled",
 	NotFound = "not found",
+	Afk = "afk",
 }
 
 export enum PullMessageDisplayType {

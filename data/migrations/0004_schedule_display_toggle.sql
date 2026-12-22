@@ -1,0 +1,1 @@
+ALTER TABLE `queue` ADD `schedule_display_toggle` integer DEFAULT true NOT NULL;

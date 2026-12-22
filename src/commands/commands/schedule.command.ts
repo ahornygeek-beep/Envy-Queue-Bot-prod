@@ -325,6 +325,7 @@ export class ScheduleCommand extends AdminCommand {
 					{ name: "/schedule reset", value: "Select schedules and then properties: timezone (default), message_channel (clear), reason (clear), or priority_order (back to 5, prioritize_add only). Required target, action and cron are retained; use set to change them." },
 					{ name: "/schedule delete", value: "Delete the selected schedules and cancel future executions. Does not reverse actions already performed. To remove an active priority manually, use `/prioritize delete`." },
 					{ name: "Supported actions", value: "clear, pull, show, shuffle, lock, unlock, prioritize_add, prioritize_remove" },
+					{ name: "Queue display visibility", value: "Use /queues set with schedule_display_toggle:False to hide schedule descriptions on selected queue displays, or True to restore them. Hidden schedules continue running and remain visible in /schedule get." },
 				),
 			new EmbedBuilder()
 				.setTitle("Scheduled prioritization")

@@ -16,6 +16,7 @@ import { compact, concat, shuffle } from "lodash-es";
 import { Queries } from "../db/queries.ts";
 import { Store } from "../db/store.ts";
 import { MemberRemovalReason } from "../types/db.types.ts";
+import { handleAfkButton } from "../utils/afk.utils.ts";
 import { DisplayUtils } from "../utils/display.utils.ts";
 import { MemberUtils } from "../utils/member.utils.ts";
 import { QueueUtils } from "../utils/queue.utils.ts";
@@ -33,6 +34,14 @@ export namespace ClientHandler {
 	}
 
 	export async function handleInteraction(inter: Interaction) {
+		if (inter.isButton() && inter.customId.startsWith("afk:")) {
+			try { await handleAfkButton(inter); }
+			catch (error) {
+				console.error("AFK button failed:", error);
+				if (!inter.deferred && !inter.replied) await inter.reply({ content: "AFK verification could not be processed.", ...(inter.inGuild() ? { ephemeral: true } : {}) }).catch(() => null);
+			}
+			return;
+		}
 		if (inter.guild) {
 			await new InteractionHandler(inter).handle();
 		}

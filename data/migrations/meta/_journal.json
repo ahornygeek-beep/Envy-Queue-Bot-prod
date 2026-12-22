@@ -15,6 +15,27 @@
       "when": 1797921052897,
       "tag": "0001_scheduled_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797934108916,
+      "tag": "0002_afk_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797936626320,
+      "tag": "0003_afk_player_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797937678825,
+      "tag": "0004_schedule_display_toggle",
+      "breakpoints": true
     }
   ]
 }

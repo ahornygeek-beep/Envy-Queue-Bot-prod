@@ -1,9 +1,13 @@
 import { SlashCommandBuilder } from "discord.js";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db/db.ts";
 import {
 	ADMIN_TABLE,
+	AFK_AUDIT_TABLE,
+	AFK_CHECK_TABLE,
+	AFK_CONFIG_TABLE,
+	AFK_PLAYER_STATS_TABLE,
 	ARCHIVED_MEMBER_TABLE,
 	BLACKLISTED_TABLE,
 	MEMBER_TABLE,
@@ -52,6 +56,10 @@ export class DeleteMyDataCommand extends EveryoneCommand {
 
 		db.transaction(() => {
 			db.delete(MEMBER_TABLE).where(eq(MEMBER_TABLE.userId, userId)).run();
+			db.delete(AFK_CHECK_TABLE).where(eq(AFK_CHECK_TABLE.userId, userId)).run();
+			db.delete(AFK_AUDIT_TABLE).where(eq(AFK_AUDIT_TABLE.userId, userId)).run();
+			db.delete(AFK_PLAYER_STATS_TABLE).where(eq(AFK_PLAYER_STATS_TABLE.userId, userId)).run();
+			db.update(AFK_CONFIG_TABLE).set({ exemptId: null, exemptIsRole: false, revision: sql`${AFK_CONFIG_TABLE.revision} + 1` }).where(and(eq(AFK_CONFIG_TABLE.exemptId, userId), eq(AFK_CONFIG_TABLE.exemptIsRole, false))).run();
 			db.delete(ARCHIVED_MEMBER_TABLE).where(eq(ARCHIVED_MEMBER_TABLE.userId, userId)).run();
 			db.delete(ADMIN_TABLE).where(and(eq(ADMIN_TABLE.subjectId, userId), eq(ADMIN_TABLE.isRole, false))).run();
 			db.delete(BLACKLISTED_TABLE).where(and(eq(BLACKLISTED_TABLE.subjectId, userId), eq(BLACKLISTED_TABLE.isRole, false))).run();

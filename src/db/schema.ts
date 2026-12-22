@@ -1,6 +1,8 @@
 import type { ColorResolvable, Snowflake } from "discord.js";
-import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { get } from "lodash-es";
+
+import { AFK_DEFAULTS, type AfkAction, type AfkDelivery, type AfkPhase } from "../types/afk.types.ts";
 
 import {
 	Color,
@@ -65,6 +67,7 @@ export const QUEUE_TABLE = sqliteTable("queue", ({
 	requireMessageToJoin: integer("require_message_to_join", { mode: "boolean" }).default(false),
 	roleInQueueId: text("role_in_queue_id").$type<Snowflake>(),
 	roleOnPullId: text("role_on_pull_id").$type<Snowflake>(),
+	scheduleDisplayToggle: integer("schedule_display_toggle", { mode: "boolean" }).notNull().default(true),
 	size: integer("size").$type<bigint>(),
 	timestampType: text("time_display_type").$type<TimestampType>().default(TimestampType.Off),
 	voiceDestinationChannelId: text("voice_destination_channel_id").$type<Snowflake>(),
@@ -259,3 +262,79 @@ export const PATCH_NOTE_TABLE = sqliteTable("patch_note", ({
 
 export type NewPatchNote = typeof PATCH_NOTE_TABLE.$inferInsert;
 export type DbPatchNote = typeof PATCH_NOTE_TABLE.$inferSelect;
+
+
+/** Separate configuration preserves the existing queue command and schema. */
+export const AFK_CONFIG_TABLE = sqliteTable("afk_config", {
+	queueId: integer("queue_id").$type<bigint>().primaryKey().references(() => QUEUE_TABLE.id, { onDelete: "cascade" }),
+	guildId: text("guild_id").notNull().references(() => GUILD_TABLE.guildId, { onDelete: "cascade" }),
+	enabled: integer("enabled", { mode: "boolean" }).notNull().default(AFK_DEFAULTS.enabled),
+	threshold: integer("threshold").$type<bigint>().notNull().default(AFK_DEFAULTS.threshold),
+	responseTimeout: integer("response_timeout").$type<bigint>().notNull().default(AFK_DEFAULTS.responseTimeout),
+	recheckInterval: integer("recheck_interval").$type<bigint>().notNull().default(AFK_DEFAULTS.recheckInterval),
+	action: text("action").$type<AfkAction>().notNull().default(AFK_DEFAULTS.action),
+	fallbackChannelId: text("fallback_channel_id"),
+	exemptId: text("exempt_id"),
+	exemptIsRole: integer("exempt_is_role", { mode: "boolean" }).notNull().default(false),
+	revision: integer("revision").$type<bigint>().notNull().default(0n),
+}, table => ({
+	guildIdIndex: index("afk_config_guild_id_index").on(table.guildId),
+}));
+
+export type DbAfkConfig = typeof AFK_CONFIG_TABLE.$inferSelect;
+
+/** One current challenge per membership; retain message metadata until cleanup
+ * even if a member or queue is deleted. Guild deletion cascades all AFK data. */
+export const AFK_CHECK_TABLE = sqliteTable("afk_check", {
+	memberId: integer("member_id").$type<bigint>().primaryKey(),
+	guildId: text("guild_id").notNull().references(() => GUILD_TABLE.guildId, { onDelete: "cascade" }),
+	queueId: integer("queue_id").$type<bigint>().notNull(),
+	userId: text("user_id").notNull(),
+	joinTime: integer("join_time").$type<bigint>().notNull(),
+	revision: integer("revision").$type<bigint>().notNull(),
+	phase: text("phase").$type<AfkPhase>().notNull().default("idle"),
+	token: text("token").unique(),
+	deadline: integer("deadline").$type<bigint>(),
+	nextCheckAt: integer("next_check_at").$type<bigint>().notNull(),
+	channelId: text("channel_id"),
+	messageId: text("message_id"),
+	delivery: text("delivery").$type<AfkDelivery>(),
+	reminded: integer("reminded", { mode: "boolean" }).notNull().default(false),
+	outcome: text("outcome"),
+	retryAt: integer("retry_at").$type<bigint>().notNull().default(0n),
+	closeAttempts: integer("close_attempts").$type<bigint>().notNull().default(0n),
+}, table => ({
+	guildIdIndex: index("afk_check_guild_id_index").on(table.guildId),
+	dueIndex: index("afk_check_due_index").on(table.phase, table.nextCheckAt),
+}));
+
+export type DbAfkCheck = typeof AFK_CHECK_TABLE.$inferSelect;
+
+export const AFK_AUDIT_TABLE = sqliteTable("afk_audit", {
+	id: integer("id").$type<bigint>().primaryKey({ autoIncrement: true }),
+	guildId: text("guild_id").notNull().references(() => GUILD_TABLE.guildId, { onDelete: "cascade" }),
+	queueId: integer("queue_id").$type<bigint>().notNull(),
+	userId: text("user_id").notNull(),
+	time: integer("time").$type<bigint>().notNull(),
+	event: text("event").notNull(),
+	detail: text("detail").notNull(),
+}, table => ({
+	guildTimeIndex: index("afk_audit_guild_time_index").on(table.guildId, table.time),
+	timeIndex: index("afk_audit_time_index").on(table.time),
+}));
+
+/** Persistent player reliability counters, shared across queues in a guild.
+ * Deliberately independent of memberships and the 30-day audit log. */
+export const AFK_PLAYER_STATS_TABLE = sqliteTable("afk_player_stats", {
+	guildId: text("guild_id").notNull().references(() => GUILD_TABLE.guildId, { onDelete: "cascade" }),
+	userId: text("user_id").notNull(),
+	totalMissed: integer("total_missed").$type<bigint>().notNull().default(0n),
+	consecutiveMissed: integer("consecutive_missed").$type<bigint>().notNull().default(0n),
+	lastMissedAt: integer("last_missed_at").$type<bigint>(),
+	lastConfirmedAt: integer("last_confirmed_at").$type<bigint>(),
+}, table => ({
+	pk: primaryKey({ columns: [table.guildId, table.userId] }),
+	rankingIndex: index("afk_player_stats_ranking_index").on(table.guildId, table.totalMissed, table.consecutiveMissed),
+}));
+
+export type DbAfkPlayerStats = typeof AFK_PLAYER_STATS_TABLE.$inferSelect;

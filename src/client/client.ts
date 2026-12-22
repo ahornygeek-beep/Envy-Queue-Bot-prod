@@ -2,6 +2,7 @@ import { Client as DiscordClient, GatewayIntentBits, LimitedCollection, type Mes
 
 import { checkForMigration } from "../db/legacy-migration/migrate.ts";
 import { ClientListeners } from "../listeners/client.listeners.ts";
+import { startAfk } from "../utils/afk.utils.ts";
 import { ClientUtils } from "../utils/client.utils.ts";
 import { ScheduleUtils } from "../utils/schedule.utils.ts";
 
@@ -88,6 +89,8 @@ export namespace Client {
 
 			// Recover existing queue displays after startup
 			await ClientUtils.recoverQueueDisplays();
+
+			startAfk();
 
 			ClientUtils.checkForOfflineVoiceChanges();
 

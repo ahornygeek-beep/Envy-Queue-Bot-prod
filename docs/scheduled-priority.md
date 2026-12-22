@@ -87,3 +87,24 @@ The installed `node-cron` 3.0.3 library incorrectly starts numeric minute range 
 For an unchanged older build, use an explicit odd-minute list: `1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59 * * * *`.
 
 Regression tests: `node --experimental-transform-types --disable-warning=ExperimentalWarning --test tests/scheduled-cron.test.mjs`.
+
+
+### Hide or show scheduled commands on the public queue display
+
+```
+/queues set queues:Trading schedule_display_toggle:False
+/queues set queues:Trading schedule_display_toggle:True
+```
+
+Select one, some or all queues. The default is True (existing visible behavior).
+This option also works in /queues add, appears in /queues get, and can be restored
+to the default through /queues reset. The database stores the preference per
+queue. All registered schedules continue running unchanged, and /schedule get
+remains available to administrators. Hiding removes only the generated schedule
+description section, not queue members, buttons, headers, active Call Next,
+or notifications/administrative logging. The normal display refresh lifecycle
+is used; older messages deliberately retained under the New display update
+mode are not retroactively deleted or edited.
+
+Migration 0004 adds a single non-null boolean column with default True, keeping
+all existing schedules, AFK data and queue records.

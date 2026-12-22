@@ -1,6 +1,7 @@
 import { Events } from "discord.js";
 
 import { CLIENT } from "../client/client.ts";
+import { markAfkInterrupted } from "../utils/afk.utils.ts";
 import { ClientHandler } from "../handlers/client.handler.ts";
 
 export namespace ClientListeners {
@@ -8,6 +9,9 @@ export namespace ClientListeners {
 		CLIENT.on(Events.GuildDelete, ClientHandler.handleGuildDelete);
 
 		CLIENT.on(Events.InteractionCreate, ClientHandler.handleInteraction);
+
+		CLIENT.on(Events.ShardDisconnect, markAfkInterrupted);
+		CLIENT.on(Events.ShardReconnecting, markAfkInterrupted);
 
 		CLIENT.on(Events.MessageCreate, ClientHandler.handleMessageCreate);
 

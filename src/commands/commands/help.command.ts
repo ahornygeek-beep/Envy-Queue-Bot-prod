@@ -135,6 +135,10 @@ export class HelpCommand extends EveryoneCommand {
 						value: "Manage admin users and roles",
 					},
 					{
+						name: commandMention("afk", "help"),
+						value: "Configure DM-first AFK verification and view audit history",
+					},
+					{
 						name: commandMention("blacklist", "get"),
 						value: "Blacklist a user or role from queues",
 					},
